@@ -1,6 +1,3 @@
-// =========================================================
-// SUPABASE AYARLARI
-// =========================================================
 const SUPABASE_URL = "https://vwxkpvbzzmsmgsrminjy.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_EcDkOxyF-JtsaFs0APbWsw_t7WaCd9n";
 
@@ -8,9 +5,10 @@ const isSupabaseConfigured =
   SUPABASE_URL !== "SUPABASE_URL_BURAYA" &&
   SUPABASE_ANON_KEY !== "SUPABASE_ANON_KEY_BURAYA";
 
-const supabaseClient = isSupabaseConfigured
-  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-  : null;
+const supabaseClient =
+  isSupabaseConfigured && window.supabase?.createClient
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+    : null;
 
 const DEMO_RECIPES = [
   {
@@ -98,15 +96,19 @@ async function init() {
   initTheme();
   setupEvents();
   if (supabaseClient) {
-    const { data } = await supabaseClient.auth.getSession();
-    currentUser = data.session?.user ?? null;
-    updateAuthUI();
-
-    supabaseClient.auth.onAuthStateChange((_event, session) => {
-      currentUser = session?.user ?? null;
+    try {
+      const { data } = await supabaseClient.auth.getSession();
+      currentUser = data?.session?.user ?? null;
       updateAuthUI();
-      loadRecipes();
-    });
+
+      supabaseClient.auth.onAuthStateChange((_event, session) => {
+        currentUser = session?.user ?? null;
+        updateAuthUI();
+        loadRecipes();
+      });
+    } catch {
+      currentUser = null;
+    }
   }
   await loadRecipes();
 }
@@ -518,31 +520,31 @@ async function loadRecipes() {
     return;
   }
 
-  const [seedRes, userRes] = await Promise.all([
+  const [seedRes, userRes] = await Promise.allSettled([
     supabaseClient.from("recipes_100").select("*").order("id", { ascending: true }),
     supabaseClient.from("recipes").select("*").order("created_at", { ascending: false })
   ]);
 
   const merged = [];
-  if (!userRes.error && Array.isArray(userRes.data)) {
-    merged.push(...userRes.data.map(r => normalizeRecipe(r, "recipes")));
+  if (userRes.status === "fulfilled" && !userRes.value.error && Array.isArray(userRes.value.data)) {
+    merged.push(...userRes.value.data.map(r => normalizeRecipe(r, "recipes")));
   }
-  if (!seedRes.error && Array.isArray(seedRes.data)) {
-    merged.push(...seedRes.data.map(r => normalizeRecipe(r, "recipes_100")));
+  if (seedRes.status === "fulfilled" && !seedRes.value.error && Array.isArray(seedRes.value.data)) {
+    merged.push(...seedRes.value.data.map(r => normalizeRecipe(r, "recipes_100")));
   }
 
-  if (merged.length > 0) {
-    allRecipes = merged;
-  } else {
-    allRecipes = [...DEMO_RECIPES];
-  }
+  allRecipes = merged.length > 0 ? merged : [...DEMO_RECIPES];
 
   if (currentUser) {
-    const { data: favs } = await supabaseClient
-      .from("favorites")
-      .select("recipe_id")
-      .eq("user_id", currentUser.id);
-    favoriteIds = new Set((favs || []).map(f => String(f.recipe_id)));
+    try {
+      const { data: favs } = await supabaseClient
+        .from("favorites")
+        .select("recipe_id")
+        .eq("user_id", currentUser.id);
+      favoriteIds = new Set((favs || []).map(f => String(f.recipe_id)));
+    } catch {
+      favoriteIds.clear();
+    }
   } else {
     favoriteIds.clear();
   }
