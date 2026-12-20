@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=2" />
+  <link rel="stylesheet" href="style.css?v=4" />
 </head>
 <body>
 
@@ -44,7 +44,7 @@
       <p>Kendi tariflerini sakla, kategorilere ayır, özel tut veya diğer mutfak tutkunlarıyla paylaş.</p>
 
       <div class="search-bar">
-        <input type="text" id="searchInput" placeholder="Tarif veya malzeme ara... (örn: Fırında Tavuk)" />
+        <input type="text" id="searchInput" placeholder="Tarif veya malzeme ara... (örn: Hünkar Beğendi)" />
         <button type="button" id="searchBtn" class="btn btn-primary">Ara</button>
       </div>
     </div>
@@ -73,7 +73,7 @@
     </div>
 
     <div id="recipesGrid" class="recipes-grid">
-      <!-- JavaScript ile doldurulacak -->
+      <p class="empty-state">Tarifler yükleniyor...</p>
     </div>
   </main>
 
@@ -133,7 +133,7 @@
         <div class="form-row-3">
           <div class="form-group">
             <label for="rPrep">Hazırlama (dk)</label>
-            <input type="number" id="rPrep" min="1" value="15" required />
+            <input type="number" id="rPrep" min="0" value="15" required />
           </div>
           <div class="form-group">
             <label for="rCook">Pişirme (dk)</label>
@@ -147,29 +147,29 @@
 
         <div class="form-row">
           <div class="form-group">
-            <label for="rImage">Fotoğraf URL (İsteğe bağlı)</label>
+            <label for="rImage">Görsel URL</label>
             <input type="url" id="rImage" placeholder="https://..." />
           </div>
           <div class="form-group">
-            <label for="recipeImageFile">veya Fotoğraf Yükle</label>
+            <label for="recipeImageFile">veya Görsel Yükle</label>
             <input type="file" id="recipeImageFile" accept="image/*" />
           </div>
         </div>
 
         <div class="form-group">
           <label for="rIngredients">Malzemeler (Her satıra bir malzeme)</label>
-          <textarea id="rIngredients" rows="3" placeholder="200g tavuk göğsü&#10;2 yemek kaşığı zeytinyağı" required></textarea>
+          <textarea id="rIngredients" rows="4" required></textarea>
         </div>
 
         <div class="form-group">
-          <label for="rInstructions">Hazırlanış Aşamaları</label>
-          <textarea id="rInstructions" rows="4" placeholder="1. Tavukları küp küp doğrayın..." required></textarea>
+          <label for="rInstructions">Hazırlanışı</label>
+          <textarea id="rInstructions" rows="4" required></textarea>
         </div>
 
-        <div class="form-group checkbox-group">
+        <label class="checkbox-row">
           <input type="checkbox" id="rIsPublic" checked />
-          <label for="rIsPublic">Bu tarif herkese açık olsun (işareti kaldırırsan sadece sen görürsün)</label>
-        </div>
+          <span>Herkese açık tarif olarak paylaş</span>
+        </label>
 
         <p id="recipeMessage" class="form-message"></p>
         <button type="submit" id="recipeSubmitBtn" class="btn btn-primary btn-full">Tarifi Kaydet</button>
@@ -179,34 +179,20 @@
 
   <!-- Tarif Detay Modalı -->
   <div id="recipeDetailModal" class="modal-overlay hidden">
-    <div class="modal-card modal-lg recipe-detail-card">
+    <div class="modal-card modal-lg">
       <button type="button" class="modal-close" data-close="recipeDetailModal">&times;</button>
-      <img
-        id="detailImage"
-        src="https://images.unsplash.com/photo-1495521821757-a1efb6729352?auto=format&fit=crop&w=800&q=80"
-        alt=""
-        class="detail-hero-img"
-        onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1495521821757-a1efb6729352?auto=format&fit=crop&w=800&q=80';"
-      />
-      <div class="detail-header">
+      <img id="detailImage" class="detail-image" src="" alt="" />
+      <div class="detail-badges">
         <span id="detailCategory" class="recipe-cat"></span>
-        <span id="detailVisibility" class="badge-inline"></span>
+        <span id="detailVisibility" class="badge-visibility"></span>
       </div>
-      <h2 id="detailTitle" class="modal-title" style="margin-bottom: 10px;"></h2>
-      <div id="detailMeta" class="detail-meta"></div>
-
-      <div class="detail-section">
-        <div class="detail-section-head">
-          <h3>Malzemeler</h3>
-          <button type="button" id="copyIngredientsBtn" class="btn btn-outline btn-sm">Kopyala</button>
-        </div>
-        <ul id="detailIngredientsList" class="ingredients-checklist"></ul>
-      </div>
-
-      <div class="detail-section">
-        <h3>Hazırlanışı</h3>
-        <pre id="detailInstructions"></pre>
-      </div>
+      <h2 id="detailTitle" class="modal-title"></h2>
+      <div id="detailMeta" class="recipe-meta"></div>
+      <h3>Malzemeler</h3>
+      <ul id="detailIngredientsList"></ul>
+      <button type="button" id="copyIngredientsBtn" class="btn btn-outline btn-sm">Malzemeleri Kopyala</button>
+      <h3>Hazırlanışı</h3>
+      <p id="detailInstructions"></p>
     </div>
   </div>
 
@@ -214,32 +200,18 @@
   <div id="profileModal" class="modal-overlay hidden">
     <div class="modal-card">
       <button type="button" class="modal-close" data-close="profileModal">&times;</button>
-      <div class="profile-head">
-        <div id="profileAvatarLarge" class="profile-avatar-lg">U</div>
-        <div>
-          <h2 class="modal-title" style="margin-bottom: 2px;">Profilim</h2>
-          <p id="profileEmailText" class="user-email" style="max-width:none;"></p>
-        </div>
+      <div class="profile-header">
+        <span id="profileAvatarLarge" class="user-avatar">U</span>
+        <p id="profileEmailText"></p>
       </div>
-
       <div class="profile-stats">
-        <div class="stat-box">
-          <span id="statMyRecipes" class="stat-num">0</span>
-          <span class="stat-label">Tarifim</span>
-        </div>
-        <div class="stat-box">
-          <span id="statPublicRecipes" class="stat-num">0</span>
-          <span class="stat-label">Herkese Açık</span>
-        </div>
-        <div class="stat-box">
-          <span id="statFavorites" class="stat-num">0</span>
-          <span class="stat-label">Favori</span>
-        </div>
+        <div><strong id="statMyRecipes">0</strong><span>Tarifim</span></div>
+        <div><strong id="statPublicRecipes">0</strong><span>Açık</span></div>
+        <div><strong id="statFavorites">0</strong><span>Favori</span></div>
       </div>
-
       <div class="profile-actions">
-        <button type="button" id="profileGoMineBtn" class="btn btn-primary btn-full">Defterime Git</button>
-        <button type="button" id="profileGoFavsBtn" class="btn btn-outline btn-full">Favorilerime Git</button>
+        <button type="button" id="profileGoMineBtn" class="btn btn-outline">Defterim</button>
+        <button type="button" id="profileGoFavsBtn" class="btn btn-outline">Favorilerim</button>
       </div>
     </div>
   </div>
@@ -247,8 +219,7 @@
   <!-- Toast Bildirim Alanı -->
   <div id="toastContainer" class="toast-container"></div>
 
-  <!-- Supabase JS CDN -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=2"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>
