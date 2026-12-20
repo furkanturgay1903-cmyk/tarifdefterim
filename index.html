@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TarifDefterim – Dijital Yemek Defteri</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Üst Menü (Navbar) -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#" class="logo">Tarif<span>Defterim</span></a>
+
+      <nav class="nav-links">
+        <button type="button" class="nav-btn active" data-filter="all">Keşfet</button>
+        <button type="button" class="nav-btn" data-filter="mine" id="myRecipesBtn" style="display:none;">Defterim</button>
+        <button type="button" class="nav-btn" data-filter="favorites" id="favoritesBtn" style="display:none;">Favorilerim</button>
+      </nav>
+
+      <div class="nav-actions">
+        <button type="button" id="themeToggleBtn" class="btn-icon" title="Temayı değiştir" aria-label="Temayı değiştir">🌙</button>
+        <button type="button" id="openAddRecipeBtn" class="btn btn-primary" style="display:none;">+ Tarif Ekle</button>
+        <button type="button" id="openAuthBtn" class="btn btn-outline">Giriş Yap / Kayıt Ol</button>
+        <div id="userMenu" class="user-menu" style="display:none;">
+          <button type="button" id="openProfileBtn" class="user-pill" title="Profili aç">
+            <span id="userAvatar" class="user-avatar">U</span>
+            <span id="userEmailLabel" class="user-email"></span>
+          </button>
+          <button type="button" id="logoutBtn" class="btn btn-outline btn-sm">Çıkış</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Alanı -->
+  <section class="hero">
+    <div class="container hero-content">
+      <h1>Tüm tariflerin tek bir <br>zarif defterde.</h1>
+      <p>Kendi tariflerini sakla, kategorilere ayır, özel tut veya diğer mutfak tutkunlarıyla paylaş.</p>
+
+      <div class="search-bar">
+        <input type="text" id="searchInput" placeholder="Tarif veya malzeme ara... (örn: Fırında Tavuk)" />
+        <button type="button" id="searchBtn" class="btn btn-primary">Ara</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Kategori Filtreleri -->
+  <section class="categories-section">
+    <div class="container">
+      <div class="category-pills" id="categoryPills">
+        <button type="button" class="pill active" data-category="Tümü">Tümü</button>
+        <button type="button" class="pill" data-category="Ana Yemek">Ana Yemek</button>
+        <button type="button" class="pill" data-category="Çorba">Çorba</button>
+        <button type="button" class="pill" data-category="Kahvaltı">Kahvaltı</button>
+        <button type="button" class="pill" data-category="Salata">Salata</button>
+        <button type="button" class="pill" data-category="Tatlı">Tatlı</button>
+        <button type="button" class="pill" data-category="Pratik">Pratik</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tarif Kartları Grid -->
+  <main class="container main-content">
+    <div class="section-header">
+      <h2 id="sectionTitle">Popüler ve Son Eklenen Tarifler</h2>
+      <span id="recipeCount" class="recipe-count">0 tarif</span>
+    </div>
+
+    <div id="recipesGrid" class="recipes-grid">
+      <!-- JavaScript ile doldurulacak -->
+    </div>
+  </main>
+
+  <!-- Giriş Yap / Kayıt Ol Modalı -->
+  <div id="authModal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <button type="button" class="modal-close" data-close="authModal">&times;</button>
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" id="tabLogin">Giriş Yap</button>
+        <button type="button" class="auth-tab" id="tabRegister">Kayıt Ol</button>
+      </div>
+
+      <form id="authForm">
+        <div class="form-group">
+          <label for="authEmail">E-posta Adresi</label>
+          <input type="email" id="authEmail" placeholder="ornek@mail.com" required />
+        </div>
+        <div class="form-group">
+          <label for="authPassword">Şifre</label>
+          <input type="password" id="authPassword" placeholder="En az 6 karakter" minlength="6" required />
+        </div>
+        <p id="authMessage" class="form-message"></p>
+        <button type="submit" id="authSubmitBtn" class="btn btn-primary btn-full">Giriş Yap</button>
+
+        <div class="auth-divider"><span>veya</span></div>
+        <button type="button" id="googleLoginBtn" class="btn btn-outline btn-full">
+          Google ile Devam Et
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Yeni Tarif Ekleme / Düzenleme Modalı -->
+  <div id="recipeModal" class="modal-overlay hidden">
+    <div class="modal-card modal-lg">
+      <button type="button" class="modal-close" data-close="recipeModal">&times;</button>
+      <h2 id="recipeModalTitle" class="modal-title">Yeni Tarif Ekle</h2>
+      <form id="addRecipeForm">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="rTitle">Tarif Adı</label>
+            <input type="text" id="rTitle" placeholder="Örn: Kremalı Mantar Soslu Makarna" required />
+          </div>
+          <div class="form-group">
+            <label for="rCategory">Kategori</label>
+            <select id="rCategory" required>
+              <option value="Ana Yemek">Ana Yemek</option>
+              <option value="Çorba">Çorba</option>
+              <option value="Kahvaltı">Kahvaltı</option>
+              <option value="Salata">Salata</option>
+              <option value="Tatlı">Tatlı</option>
+              <option value="Pratik">Pratik</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row-3">
+          <div class="form-group">
+            <label for="rPrep">Hazırlama (dk)</label>
+            <input type="number" id="rPrep" min="1" value="15" required />
+          </div>
+          <div class="form-group">
+            <label for="rCook">Pişirme (dk)</label>
+            <input type="number" id="rCook" min="0" value="25" required />
+          </div>
+          <div class="form-group">
+            <label for="rServings">Porsiyon (Kişi)</label>
+            <input type="number" id="rServings" min="1" value="4" required />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="rImage">Fotoğraf URL (İsteğe bağlı)</label>
+            <input type="url" id="rImage" placeholder="https://..." />
+          </div>
+          <div class="form-group">
+            <label for="recipeImageFile">veya Fotoğraf Yükle</label>
+            <input type="file" id="recipeImageFile" accept="image/*" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="rIngredients">Malzemeler (Her satıra bir malzeme)</label>
+          <textarea id="rIngredients" rows="3" placeholder="200g tavuk göğsü&#10;2 yemek kaşığı zeytinyağı" required></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="rInstructions">Hazırlanış Aşamaları</label>
+          <textarea id="rInstructions" rows="4" placeholder="1. Tavukları küp küp doğrayın..." required></textarea>
+        </div>
+
+        <div class="form-group checkbox-group">
+          <input type="checkbox" id="rIsPublic" checked />
+          <label for="rIsPublic">Bu tarif herkese açık olsun (işareti kaldırırsan sadece sen görürsün)</label>
+        </div>
+
+        <p id="recipeMessage" class="form-message"></p>
+        <button type="submit" id="recipeSubmitBtn" class="btn btn-primary btn-full">Tarifi Kaydet</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Tarif Detay Modalı -->
+  <div id="recipeDetailModal" class="modal-overlay hidden">
+    <div class="modal-card modal-lg recipe-detail-card">
+      <button type="button" class="modal-close" data-close="recipeDetailModal">&times;</button>
+      <img id="detailImage" src="" alt="" class="detail-hero-img" />
+      <div class="detail-header">
+        <span id="detailCategory" class="recipe-cat"></span>
+        <span id="detailVisibility" class="badge-inline"></span>
+      </div>
+      <h2 id="detailTitle" class="modal-title" style="margin-bottom: 10px;"></h2>
+      <div id="detailMeta" class="detail-meta"></div>
+
+      <div class="detail-section">
+        <div class="detail-section-head">
+          <h3>Malzemeler</h3>
+          <button type="button" id="copyIngredientsBtn" class="btn btn-outline btn-sm">Kopyala</button>
+        </div>
+        <ul id="detailIngredientsList" class="ingredients-checklist"></ul>
+      </div>
+
+      <div class="detail-section">
+        <h3>Hazırlanışı</h3>
+        <pre id="detailInstructions"></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Profil Modalı -->
+  <div id="profileModal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <button type="button" class="modal-close" data-close="profileModal">&times;</button>
+      <div class="profile-head">
+        <div id="profileAvatarLarge" class="profile-avatar-lg">U</div>
+        <div>
+          <h2 class="modal-title" style="margin-bottom: 2px;">Profilim</h2>
+          <p id="profileEmailText" class="user-email" style="max-width:none;"></p>
+        </div>
+      </div>
+
+      <div class="profile-stats">
+        <div class="stat-box">
+          <span id="statMyRecipes" class="stat-num">0</span>
+          <span class="stat-label">Tarifim</span>
+        </div>
+        <div class="stat-box">
+          <span id="statPublicRecipes" class="stat-num">0</span>
+          <span class="stat-label">Herkese Açık</span>
+        </div>
+        <div class="stat-box">
+          <span id="statFavorites" class="stat-num">0</span>
+          <span class="stat-label">Favori</span>
+        </div>
+      </div>
+
+      <div class="profile-actions">
+        <button type="button" id="profileGoMineBtn" class="btn btn-primary btn-full">Defterime Git</button>
+        <button type="button" id="profileGoFavsBtn" class="btn btn-outline btn-full">Favorilerime Git</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Bildirim Alanı -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- Supabase JS CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="app.js"></script>
+</body>
+</html>
