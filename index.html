@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=2" />
 </head>
 <body>
 
@@ -181,7 +181,13 @@
   <div id="recipeDetailModal" class="modal-overlay hidden">
     <div class="modal-card modal-lg recipe-detail-card">
       <button type="button" class="modal-close" data-close="recipeDetailModal">&times;</button>
-      <img id="detailImage" src="" alt="" class="detail-hero-img" />
+      <img
+        id="detailImage"
+        src="https://images.unsplash.com/photo-1495521821757-a1efb6729352?auto=format&fit=crop&w=800&q=80"
+        alt=""
+        class="detail-hero-img"
+        onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1495521821757-a1efb6729352?auto=format&fit=crop&w=800&q=80';"
+      />
       <div class="detail-header">
         <span id="detailCategory" class="recipe-cat"></span>
         <span id="detailVisibility" class="badge-inline"></span>
@@ -243,6 +249,6 @@
 
   <!-- Supabase JS CDN -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js"></script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>
