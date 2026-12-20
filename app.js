@@ -62,7 +62,6 @@ let allRecipes = [...DEMO_RECIPES];
 let favoriteIds = new Set();
 let currentDetailIngredients = "";
 
-// DOM Elemanları
 const recipesGrid = document.getElementById("recipesGrid");
 const recipeCount = document.getElementById("recipeCount");
 const sectionTitle = document.getElementById("sectionTitle");
@@ -127,9 +126,13 @@ function showToast(text, type = "success") {
   el.className = `toast ${type}`;
   el.textContent = text;
   container.appendChild(el);
-  setTimeout(() => {
-    el.remove();
-  }, 3000);
+  setTimeout(() => el.remove(), 3000);
+}
+
+function showMessage(el, text, type = "error") {
+  if (!el) return;
+  el.textContent = text;
+  el.className = `form-message ${type}`;
 }
 
 function getFieldValue(ids, fallback = "") {
@@ -148,28 +151,53 @@ function getFieldChecked(ids, fallback = false) {
   return fallback;
 }
 
-function setFieldValue(ids, val) {
-  for (const id of ids) {
-    const el = document.getElementById(id);
-    if (el) {
-      el.value = val ?? "";
-      return;
-    }
-  }
+function normalizeCategory(cat) {
+  const c = (cat || "").toLowerCase();
+  if (c.includes("çorba")) return "Çorba";
+  if (c.includes("kahvalt")) return "Kahvaltı";
+  if (c.includes("salata") || c.includes("meze")) return "Salata";
+  if (c.includes("tatlı")) return "Tatlı";
+  if (c.includes("sokak") || c.includes("pratik") || c.includes("hamur")) return "Pratik";
+  return "Ana Yemek";
 }
 
-function setFieldChecked(ids, checked) {
-  for (const id of ids) {
-    const el = document.getElementById(id);
-    if (el) {
-      el.checked = Boolean(checked);
-      return;
+function normalizeIngredients(raw) {
+  if (Array.isArray(raw)) return raw.map(String).filter(Boolean).join("\n");
+  if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    if (trimmed.startsWith("[")) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (Array.isArray(parsed)) return parsed.map(String).filter(Boolean).join("\n");
+      } catch {}
     }
+    return raw;
   }
+  return "";
+}
+
+function normalizeRecipe(row, source = "recipes_100") {
+  const prep = row.prep_time ?? row.prep_minutes ?? 0;
+  const cook = row.cook_time ?? row.cook_minutes ?? 0;
+  return {
+    id: row.id ?? row.slug ?? `${source}-${Math.random().toString(36).slice(2, 8)}`,
+    source,
+    title: row.title || "İsimsiz Tarif",
+    category: normalizeCategory(row.category),
+    rawCategory: row.category || "Genel",
+    prep_time: Number(prep) || 0,
+    cook_time: Number(cook) || 0,
+    servings: Number(row.servings) || 1,
+    is_public: row.is_public !== false,
+    image_url: row.image_url || FALLBACK_IMG,
+    ingredients: normalizeIngredients(row.ingredients),
+    instructions: row.instructions || "",
+    user_id: row.user_id || null,
+    created_at: row.created_at || null
+  };
 }
 
 function setupEvents() {
-  // Tema değiştirme
   if (themeToggleBtn) {
     themeToggleBtn.addEventListener("click", () => {
       const isDark = document.body.classList.toggle("dark-mode");
@@ -178,7 +206,6 @@ function setupEvents() {
     });
   }
 
-  // Profil modalı aç
   if (openProfileBtn && profileModal) {
     openProfileBtn.addEventListener("click", () => {
       updateProfileStats();
@@ -200,7 +227,6 @@ function setupEvents() {
     profileModal?.classList.add("hidden");
   });
 
-  // Giriş modalı aç
   if (openAuthBtn && authModal) {
     openAuthBtn.addEventListener("click", () => {
       if (authMessage) {
@@ -211,26 +237,20 @@ function setupEvents() {
     });
   }
 
-  // Google ile giriş
   if (googleLoginBtn) {
     googleLoginBtn.addEventListener("click", async () => {
       if (!supabaseClient) {
         showMessage(authMessage, "Supabase bağlantısı bulunamadı.", "error");
         return;
       }
-
       const { error } = await supabaseClient.auth.signInWithOAuth({
         provider: "google",
         options: { redirectTo: window.location.origin }
       });
-
-      if (error) {
-        showMessage(authMessage, "Google girişi başlatılamadı: " + error.message, "error");
-      }
+      if (error) showMessage(authMessage, "Google girişi başlatılamadı: " + error.message, "error");
     });
   }
 
-  // Çıkış yap
   if (logoutBtn) {
     logoutBtn.addEventListener("click", async () => {
       if (!supabaseClient) return;
@@ -241,7 +261,6 @@ function setupEvents() {
     });
   }
 
-  // Üst menü filtre butonları
   document.querySelectorAll(".nav-btn").forEach(btn => {
     btn.addEventListener("click", () => {
       if (!btn.dataset.filter) return;
@@ -251,7 +270,6 @@ function setupEvents() {
     });
   });
 
-  // Yeni tarif modalı aç
   if (openAddRecipeBtn && recipeModal) {
     openAddRecipeBtn.addEventListener("click", () => {
       if (!currentUser && supabaseClient) {
@@ -259,18 +277,15 @@ function setupEvents() {
         showMessage(authMessage, "Tarif eklemek için önce giriş yapmalısın.", "error");
         return;
       }
-
       editingRecipeId = null;
       if (recipeMessage) {
         recipeMessage.textContent = "";
         recipeMessage.className = "form-message";
       }
-
       const modalTitle = document.getElementById("recipeModalTitle");
       const submitBtn = document.getElementById("recipeSubmitBtn");
       if (modalTitle) modalTitle.textContent = "Yeni Tarif Ekle";
       if (submitBtn) submitBtn.textContent = "Tarifi Kaydet";
-
       recipeForm?.reset();
       const fileInput = document.getElementById("recipeImageFile");
       if (fileInput) fileInput.value = "";
@@ -278,7 +293,6 @@ function setupEvents() {
     });
   }
 
-  // Modal kapatma butonları + arka plana tıklama + ESC
   document.querySelectorAll("[data-close]").forEach(btn => {
     btn.addEventListener("click", () => {
       document.getElementById(btn.dataset.close)?.classList.add("hidden");
@@ -297,7 +311,6 @@ function setupEvents() {
     }
   });
 
-  // Malzemeleri kopyala
   document.getElementById("copyIngredientsBtn")?.addEventListener("click", async () => {
     if (!currentDetailIngredients) return;
     try {
@@ -308,7 +321,6 @@ function setupEvents() {
     }
   });
 
-  // Giriş / Kayıt sekmeleri
   if (tabLogin && tabRegister) {
     tabLogin.addEventListener("click", () => {
       authMode = "login";
@@ -327,7 +339,6 @@ function setupEvents() {
     });
   }
 
-  // Giriş / Kayıt submit
   if (authForm) {
     authForm.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -335,23 +346,19 @@ function setupEvents() {
         showMessage(authMessage, "Supabase bağlantısı bulunamadı.", "error");
         return;
       }
-
       const email = getFieldValue(["authEmail"]).trim();
       const password = getFieldValue(["authPassword"]).trim();
-
       if (authMode === "login") {
         const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
-        if (error) {
-          showMessage(authMessage, "Giriş başarısız: " + error.message, "error");
-        } else {
+        if (error) showMessage(authMessage, "Giriş başarısız: " + error.message, "error");
+        else {
           showToast("Giriş başarılı ✓");
           authModal?.classList.add("hidden");
         }
       } else {
         const { error } = await supabaseClient.auth.signUp({ email, password });
-        if (error) {
-          showMessage(authMessage, "Kayıt başarısız: " + error.message, "error");
-        } else {
+        if (error) showMessage(authMessage, "Kayıt başarısız: " + error.message, "error");
+        else {
           showMessage(authMessage, "Kayıt başarılı! E-postanı kontrol et veya giriş yap.", "success");
           showToast("Kayıt oluşturuldu ✓");
         }
@@ -359,7 +366,6 @@ function setupEvents() {
     });
   }
 
-  // Kategori filtreleri
   document.querySelectorAll(".pill").forEach(pill => {
     pill.addEventListener("click", () => {
       document.querySelectorAll(".pill").forEach(p => p.classList.remove("active"));
@@ -369,11 +375,9 @@ function setupEvents() {
     });
   });
 
-  // Arama
   searchInput?.addEventListener("input", renderRecipes);
   document.getElementById("searchBtn")?.addEventListener("click", renderRecipes);
 
-  // Tarif Ekleme / Düzenleme
   if (recipeForm) {
     recipeForm.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -383,7 +387,6 @@ function setupEvents() {
       }
 
       let finalImageUrl = getFieldValue(["rImage"]).trim() || null;
-
       try {
         const uploadedUrl = await uploadRecipeImageIfSelected();
         if (uploadedUrl) finalImageUrl = uploadedUrl;
@@ -418,10 +421,8 @@ function setupEvents() {
           showMessage(recipeMessage, "Güncelleme hatası: " + error.message, "error");
           return;
         }
-
-        allRecipes = allRecipes.map(item =>
-          String(item.id) === String(editingRecipeId) ? data : item
-        );
+        const norm = normalizeRecipe(data, "recipes");
+        allRecipes = allRecipes.map(item => String(item.id) === String(editingRecipeId) ? norm : item);
         editingRecipeId = null;
         showToast("Tarif güncellendi ✓");
       } else {
@@ -435,8 +436,7 @@ function setupEvents() {
           showMessage(recipeMessage, "Ekleme hatası: " + error.message, "error");
           return;
         }
-
-        allRecipes.unshift(data);
+        allRecipes.unshift(normalizeRecipe(data, "recipes"));
         showToast("Yeni tarif eklendi ✓");
       }
 
@@ -463,7 +463,6 @@ async function uploadRecipeImageIfSelected() {
     .upload(filePath, file, { cacheControl: "3600", upsert: false });
 
   if (uploadError) throw uploadError;
-
   const { data } = supabaseClient.storage.from("recipe-images").getPublicUrl(filePath);
   return data.publicUrl;
 }
@@ -519,13 +518,23 @@ async function loadRecipes() {
     return;
   }
 
-  const { data, error } = await supabaseClient
-    .from("recipes")
-    .select("*")
-    .order("created_at", { ascending: false });
+  const [seedRes, userRes] = await Promise.all([
+    supabaseClient.from("recipes_100").select("*").order("id", { ascending: true }),
+    supabaseClient.from("recipes").select("*").order("created_at", { ascending: false })
+  ]);
 
-  if (!error && Array.isArray(data)) {
-    allRecipes = data;
+  const merged = [];
+  if (!userRes.error && Array.isArray(userRes.data)) {
+    merged.push(...userRes.data.map(r => normalizeRecipe(r, "recipes")));
+  }
+  if (!seedRes.error && Array.isArray(seedRes.data)) {
+    merged.push(...seedRes.data.map(r => normalizeRecipe(r, "recipes_100")));
+  }
+
+  if (merged.length > 0) {
+    allRecipes = merged;
+  } else {
+    allRecipes = [...DEMO_RECIPES];
   }
 
   if (currentUser) {
@@ -587,11 +596,11 @@ function renderRecipes() {
     const isOwner = currentUser && String(r.user_id) === String(currentUser.id);
 
     return `
-      <article class="recipe-card" onclick="openRecipeDetail('${r.id}')">
+      <article class="recipe-card" onclick="openRecipeDetail('${String(r.id).replace(/'/g, "")}')">
         <div class="recipe-img-wrap">
-          <img src="${img}" alt="${r.title}" loading="lazy" />
+          <img src="${img}" alt="${r.title}" loading="lazy" onerror="this.onerror=null;this.src='${FALLBACK_IMG}';" />
           ${!r.is_public ? `<span class="badge-visibility">Özel</span>` : ""}
-          <button type="button" class="fav-btn" onclick="event.stopPropagation(); toggleFavorite('${r.id}')" title="Favoriye ekle">
+          <button type="button" class="fav-btn" onclick="event.stopPropagation(); toggleFavorite('${String(r.id).replace(/'/g, "")}')" title="Favoriye ekle">
             ${isFav ? "❤️" : "🤍"}
           </button>
         </div>
@@ -604,8 +613,8 @@ function renderRecipes() {
           </div>
           ${isOwner ? `
             <div class="recipe-actions" onclick="event.stopPropagation()">
-              <button type="button" class="btn-card-action" onclick="startEditRecipe('${r.id}')">Düzenle</button>
-              <button type="button" class="btn-card-action btn-card-delete" onclick="deleteRecipe('${r.id}')">Sil</button>
+              <button type="button" class="btn-card-action" onclick="startEditRecipe('${String(r.id).replace(/'/g, "")}')">Düzenle</button>
+              <button type="button" class="btn-card-action btn-card-delete" onclick="deleteRecipe('${String(r.id).replace(/'/g, "")}')">Sil</button>
             </div>
           ` : ""}
         </div>
@@ -624,7 +633,10 @@ window.openRecipeDetail = function (recipeId) {
   const totalTime = (Number(recipe.prep_time) || 0) + (Number(recipe.cook_time) || 0);
   currentDetailIngredients = recipe.ingredients || "";
 
-  document.getElementById("detailImage").src = recipe.image_url || FALLBACK_IMG;
+  const detailImg = document.getElementById("detailImage");
+  detailImg.onerror = () => { detailImg.onerror = null; detailImg.src = FALLBACK_IMG; };
+  detailImg.src = recipe.image_url || FALLBACK_IMG;
+
   document.getElementById("detailCategory").textContent = recipe.category || "Genel";
   document.getElementById("detailVisibility").textContent = recipe.is_public === false ? "Özel Tarif" : "Herkese Açık";
   document.getElementById("detailTitle").textContent = recipe.title;
@@ -637,80 +649,57 @@ window.openRecipeDetail = function (recipeId) {
 
   const listEl = document.getElementById("detailIngredientsList");
   const lines = currentDetailIngredients.split("\n").map(l => l.trim()).filter(Boolean);
-  listEl.innerHTML = lines.length
-    ? lines.map(line => `<li><label><input type="checkbox" /><span>${line}</span></label></li>`).join("")
-    : `<li>Malzeme bilgisi eklenmemiş.</li>`;
+  listEl.innerHTML = lines.map(item => `<li>${item}</li>`).join("");
 
   document.getElementById("detailInstructions").textContent = recipe.instructions || "";
   detailModal.classList.remove("hidden");
 };
 
 window.toggleFavorite = async function (recipeId) {
-  const key = String(recipeId);
-  if (!supabaseClient || !currentUser) {
-    authModal?.classList.remove("hidden");
-    showMessage(authMessage, "Favorilere eklemek için giriş yapmalısın.", "error");
+  if (!currentUser || !supabaseClient) {
+    showToast("Favori eklemek için giriş yapmalısın", "error");
     return;
   }
-
-  if (favoriteIds.has(key)) {
-    await supabaseClient.from("favorites").delete().match({ user_id: currentUser.id, recipe_id: recipeId });
+  const key = String(recipeId);
+  const exists = favoriteIds.has(key);
+  if (exists) {
     favoriteIds.delete(key);
+    await supabaseClient.from("favorites").delete().eq("user_id", currentUser.id).eq("recipe_id", recipeId);
     showToast("Favorilerden çıkarıldı");
   } else {
-    await supabaseClient.from("favorites").insert([{ user_id: currentUser.id, recipe_id: recipeId }]);
     favoriteIds.add(key);
-    showToast("Favorilere eklendi ❤️");
+    await supabaseClient.from("favorites").insert([{ user_id: currentUser.id, recipe_id: recipeId }]);
+    showToast("Favorilere eklendi ✓");
   }
   renderRecipes();
-};
-
-function showMessage(el, text, type) {
-  if (!el) return;
-  el.textContent = text;
-  el.className = `form-message ${type}`;
-}
-
-window.startEditRecipe = function (recipeId) {
-  const recipe = allRecipes.find(item => String(item.id) === String(recipeId));
-  if (!recipe) return;
-
-  editingRecipeId = recipe.id;
-  document.getElementById("recipeModalTitle").textContent = "Tarifi Düzenle";
-  document.getElementById("recipeSubmitBtn").textContent = "Değişiklikleri Kaydet";
-
-  setFieldValue(["rTitle"], recipe.title || "");
-  setFieldValue(["rCategory"], recipe.category || "");
-  setFieldValue(["rPrep"], recipe.prep_time ?? "");
-  setFieldValue(["rCook"], recipe.cook_time ?? "");
-  setFieldValue(["rServings"], recipe.servings ?? 1);
-  setFieldValue(["rImage"], recipe.image_url || "");
-  setFieldValue(["rIngredients"], recipe.ingredients || "");
-  setFieldValue(["rInstructions"], recipe.instructions || "");
-  setFieldChecked(["rIsPublic"], Boolean(recipe.is_public));
-
-  const fileInput = document.getElementById("recipeImageFile");
-  if (fileInput) fileInput.value = "";
-  recipeModal?.classList.remove("hidden");
 };
 
 window.deleteRecipe = async function (recipeId) {
   if (!currentUser || !supabaseClient) return;
-  const confirmed = confirm("Bu tarifi kalıcı olarak silmek istediğine emin misin?");
-  if (!confirmed) return;
-
-  const { error } = await supabaseClient
-    .from("recipes")
-    .delete()
-    .eq("id", recipeId)
-    .eq("user_id", currentUser.id);
-
+  const { error } = await supabaseClient.from("recipes").delete().eq("id", recipeId).eq("user_id", currentUser.id);
   if (error) {
-    showToast("Silme hatası: " + error.message, "error");
+    showToast("Silinemedi: " + error.message, "error");
     return;
   }
-
-  allRecipes = allRecipes.filter(item => String(item.id) !== String(recipeId));
+  allRecipes = allRecipes.filter(r => String(r.id) !== String(recipeId));
   showToast("Tarif silindi");
   renderRecipes();
+};
+
+window.startEditRecipe = function (recipeId) {
+  const recipe = allRecipes.find(r => String(r.id) === String(recipeId));
+  if (!recipe) return;
+  editingRecipeId = recipe.id;
+  document.getElementById("recipeModalTitle").textContent = "Tarifi Düzenle";
+  document.getElementById("recipeSubmitBtn").textContent = "Değişiklikleri Kaydet";
+  document.getElementById("rTitle").value = recipe.title;
+  document.getElementById("rCategory").value = recipe.category;
+  document.getElementById("rPrep").value = recipe.prep_time;
+  document.getElementById("rCook").value = recipe.cook_time;
+  document.getElementById("rServings").value = recipe.servings;
+  document.getElementById("rImage").value = recipe.image_url || "";
+  document.getElementById("rIngredients").value = recipe.ingredients;
+  document.getElementById("rInstructions").value = recipe.instructions;
+  document.getElementById("rIsPublic").checked = recipe.is_public !== false;
+  recipeModal?.classList.remove("hidden");
 };
